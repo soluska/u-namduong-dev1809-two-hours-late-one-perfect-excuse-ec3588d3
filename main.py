@@ -22,12 +22,29 @@ EXCUSE = (
 
 
 def self_check(text: str) -> None:
-    """Enforce the bounty gate: UTF-8, 1-180 chars, <=25 words, one line."""
+    """Enforce the bounty gate: UTF-8, 1-180 chars, <=25 words, one line.
+
+    Also rejects links and list markers, which would break the
+    single panicked text-message format the bounty asks for.
+    """
     text.encode("utf-8")  # raises if not encodable as UTF-8
     assert text.strip(), "entry must not be only whitespace"
     assert 1 <= len(text) <= 180, f"entry must be 1-180 chars, got {len(text)}"
     assert len(text.split()) <= 25, f"entry must be <=25 words, got {len(text.split())}"
     assert "\n" not in text and "\r" not in text, "entry must be a single line"
+    lowered = text.lower()
+    assert "http://" not in lowered and "https://" not in lowered, (
+        "entry must not contain links"
+    )
+    assert "www." not in lowered, "entry must not contain links"
+    stripped = text.lstrip()
+    assert not stripped.startswith(("-", "*", "•", "+")), (
+        "entry must not start with a list marker"
+    )
+    first_word = stripped.split(maxsplit=1)[0] if stripped else ""
+    assert not (first_word[:-1].isdigit() and first_word.endswith((".", ")"))), (
+        "entry must not start with a numbered list marker"
+    )
 
 
 def main() -> None:
